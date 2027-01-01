@@ -4,7 +4,7 @@
  * drive health, backups and updates. No build step, no dependencies.
  */
 
-const CARD_VERSION = "1.2.0";
+const CARD_VERSION = "1.2.1";
 const CARD_TAG = "pi-system-card";
 const EDITOR_TAG = "pi-system-card-editor";
 

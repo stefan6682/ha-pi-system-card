@@ -5,8 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## 1.2.1 - 2027-01-01
+
+No changes to the card itself.
+
 ### Added
 - Example sensor for the fan speed of a Raspberry Pi 5 (`examples/fan-sensor.yaml`).
+- Every new version is published as a GitHub release, so HACS shows its version number.
 
 ## 1.2.0 - 2027-01-01
 

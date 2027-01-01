@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches CARD_VERSION
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(grep -oP 'const CARD_VERSION = "\K[^"]+' pi-system-card.js)
+          echo "tag=$tag  CARD_VERSION=$version"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag v$tag does not match CARD_VERSION $version in pi-system-card.js"
+            exit 1
+          fi
+
+      - name: Syntax check
+        run: node --check pi-system-card.js
+
+      - name: Take the release notes from the changelog
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## |^\[/ { on = ($2 == v); next } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no entry for $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" pi-system-card.js --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
