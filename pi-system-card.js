@@ -4,7 +4,7 @@
  * drive health, backups and updates. No build step, no dependencies.
  */
 
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.2.0";
 const CARD_TAG = "pi-system-card";
 const EDITOR_TAG = "pi-system-card-editor";
 
@@ -76,7 +76,7 @@ const DETECT = {
   network_in: ["systemmonitor", "throughput_network_in", sm("network_throughput_in_.*")],
   network_out: ["systemmonitor", "throughput_network_out", sm("network_throughput_out_.*")],
   ip: ["systemmonitor", "ipv4_address", /^sensor\.((system_monitor_)?ipv4_address_.*|local_ip)$/],
-  database: [null, null, /^sensor\..*(db|database)_size$/],
+  database: [null, null, /^sensor\.(.*(db|database)_size|database_size_hourly)$/],
   drive_wear: ["hassio", "disk_life_time", /^sensor\..*disk_life_?time$/],
   drive_temperature: [null, null, /^sensor\.(drive_temperature|.*nvme.*temperature)$/],
   drive_written: [null, null, /^sensor\.drive_data_written$/],
@@ -94,6 +94,8 @@ for (const k of ENTITY_KEYS) DEFAULTS[`${k}_entity`] = ""; // empty: found autom
 const DOMAIN = { power: "binary_sensor", firmware: "update", core: "update", os: "update" };
 const LAN = /_(eth|end|wlan|enp|wlp)\w*$/;
 const INTERNAL = /_(docker|hassio|veth|lo$|lo_|br_)/;
+
+const HOURLY = "sensor.database_size_hourly"; // examples/database-hourly.yaml
 
 /** Entity ID for every key: the configured one, otherwise the detected one, or "". */
 function resolveEntities(hass, config) {
@@ -116,6 +118,8 @@ function resolveEntities(hass, config) {
       const lan = hits.filter((id) => LAN.test(id));
       if (lan.length) hits = lan;
     }
+    // the hourly copy has a chart, its original may be excluded from the recorder
+    if (key === "database" && hits.includes(HOURLY)) hits = [HOURLY];
     // several disks: the shortest ID is the main one
     found[key] = hits.sort((a, b) => a.length - b.length || a.localeCompare(b))[0] ?? "";
   }
@@ -134,6 +138,7 @@ const TEXT = {
     cpu: "Processor", temperature: "Temperature", memory: "Memory", disk: "Disk", fan: "Fan", load: "Load 1/5/15", power: "Power supply", swap: "Swap",
     network: "Network", database: "Database, 7 days", drive: "Drive health", backup: "Backup", firmware: "Firmware", core: "Core", os: "OS", addons: "Add-ons",
     off: "Off", ok: "OK", tooLow: "Too low", current: "Current", update: "Update", fresh: (n) => `${n} new`,
+    peakTitle: "Highest value in 24 hours", growthTitle: "Change in 7 days",
     usage: (used, free) => [used && `${used} used`, free && `${free} free`].filter(Boolean).join(", "),
     up: (d, h, m) => (d ? `Up ${d} d ${h} h` : `Up ${h} h ${m} min`), since: (s) => `Since ${s}`,
     worn: (n) => `${n} % worn`, written: (s) => `${s} written`, noWear: "Wear not reported",
@@ -175,6 +180,7 @@ const TEXT = {
     cpu: "Prozessor", temperature: "Temperatur", memory: "Arbeitsspeicher", disk: "Speicher", fan: "Lüfter", load: "Last 1/5/15", power: "Netzteil", swap: "Swap",
     network: "Netzwerk", database: "Datenbank, 7 Tage", drive: "Laufwerk", backup: "Backup", firmware: "Firmware", core: "Core", os: "OS", addons: "Add-ons",
     off: "Aus", ok: "OK", tooLow: "Zu niedrig", current: "Aktuell", update: "Update", fresh: (n) => `${n} neu`,
+    peakTitle: "Höchster Wert in 24 Stunden", growthTitle: "Änderung in 7 Tagen",
     usage: (used, free) => [used && `${used} belegt`, free && `${free} frei`].filter(Boolean).join(", "),
     up: (d, h, m) => (d ? `Läuft ${d} T ${h} Std.` : `Läuft ${h} Std. ${m} Min.`), since: (s) => `Seit ${s}`,
     worn: (n) => `${n} % abgenutzt`, written: (s) => `${s} geschrieben`, noWear: "Abnutzung nicht gemeldet",
@@ -683,6 +689,19 @@ class PiSystemCard extends HTMLElement {
     if (lvl != null) node.classList.add(LEVELS[lvl]);
   }
 
+  /** Adds a small text behind the value of a tile. */
+  _extra(ui, text, title, lvl) {
+    const node = el("span", `small ${lvl ? LEVELS[lvl] : ""}`.trim(), text);
+    node.title = title;
+    ui.value.append(node);
+  }
+
+  /** Loaded graph data, unless the entity was changed since. */
+  _loaded(key) {
+    const data = this._data[key];
+    return data?.id === this._ids[key] ? data : null;
+  }
+
   _bar(ui, percent, lvl) {
     ui.fill.style.width = `${Math.min(100, Math.max(0, percent ?? 0))}%`;
     ui.fill.className = `fill ${LEVELS[lvl]}`;
@@ -718,6 +737,11 @@ class PiSystemCard extends HTMLElement {
     const v = num(st);
     this._set(ui.value, v == null ? "–" : `${this._fmt(v)} ${unitOf(st, "°C")}`);
     this._bar(ui, v == null ? 0 : (celsius(v, unitOf(st)) / 85) * 100, this._level("temperature")); // the bar ends at 85 °C, the limit of a Pi
+    const peak = this._loaded("temperature")?.peak;
+    if (v == null || peak == null) return;
+    const c = this._config;
+    const max = Math.max(peak, v);
+    this._extra(ui, `max ${this._fmt(max)}°`, this._t.peakTitle, level(celsius(max, unitOf(st)), c.temperature_warn, c.temperature_crit));
   }
 
   _show_memory(ui) {
@@ -784,7 +808,15 @@ class PiSystemCard extends HTMLElement {
   }
 
   _show_database(ui) {
-    this._set(ui.value, this._size("database") || "–");
+    const size = this._size("database");
+    this._set(ui.value, size || "–");
+    const data = this._loaded("database");
+    const first = data?.values.findIndex((v) => v != null) ?? -1;
+    if (!size || first < 0 || first * data.width > DAY) return; // needs almost the full 7 days
+    const change = data.values.at(-1) - data.values[first];
+    const [v, unit] = fitSize(Math.abs(change), unitOf(this._state("database")));
+    const text = this._fmt(v, v >= 10 || unit === "B" ? 0 : 1);
+    this._extra(ui, `${/[1-9]/.test(text) ? (change < 0 ? "−" : "+") : "±"}${text} ${unit}`, this._t.growthTitle);
   }
 
   _show_drive(ui) {
@@ -894,6 +926,7 @@ class PiSystemCard extends HTMLElement {
         return;
       }
       this._drawGraph(key);
+      if (this._ui?.[key]?.graph) this[`_show_${key}`](this._ui[key]);
     }));
   }
 
@@ -908,26 +941,31 @@ class PiSystemCard extends HTMLElement {
       b[0] += v;
       b[1]++;
     };
-    const stats = await this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), statistic_ids: [id], period, types: ["mean"] }).catch(() => null);
+    const stats = await this._hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), statistic_ids: [id], period, types: ["mean", "max"] }).catch(() => null);
     const rows = (stats?.[id] ?? []).filter((r) => r.mean != null);
-    if (rows.length) for (const r of rows) put(new Date(r.start).getTime(), r.mean);
-    else {
+    let peak = null;
+    if (rows.length) for (const r of rows) {
+      put(new Date(r.start).getTime(), r.mean);
+      peak = Math.max(peak ?? -Infinity, r.max ?? r.mean);
+    } else {
       const res = await this._hass.callWS({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
       for (const r of res?.[id] ?? []) {
         const v = parseFloat(r.s);
-        if (isFinite(v)) put((r.lu ?? r.lc) * 1000, v);
+        if (!isFinite(v)) continue;
+        put((r.lu ?? r.lc) * 1000, v);
+        peak = Math.max(peak ?? -Infinity, v);
       }
     }
     let carry = null; // a value is valid until the next one
     const values = sums.map(([sum, n]) => (n ? (carry = sum / n) : carry));
-    return { start, width, values };
+    return { start, width, values, peak };
   }
 
   _drawGraph(key) {
     const ui = this._ui?.[key];
     const data = this._data[key];
     if (!ui?.graph) return;
-    const pts = data?.id === this._ids[key] ? data.values.map((v, i) => [i, v]).filter(([, v]) => v != null) : [];
+    const pts = this._loaded(key) ? data.values.map((v, i) => [i, v]).filter(([, v]) => v != null) : [];
     if (pts.length < 2) {
       ui.graph.replaceChildren();
       return;
@@ -1007,7 +1045,8 @@ const STYLES = `
   .side { margin-left: auto; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; font-size: 15px; font-weight: 500; line-height: 1.6; font-variant-numeric: tabular-nums; }
   .full .value { column-gap: 20px; }
-  .small { font-size: 12px; font-weight: 400; color: var(--secondary-text-color); }
+  .small { font-size: 12px; font-weight: 400; }
+  .small:not(.warn, .crit) { color: var(--secondary-text-color); }
   .big .name { font-size: 13px; }
   .big .value { font-size: 24px; line-height: 1.5; }
   .bar { height: 6px; margin-top: 4px; overflow: hidden; border-radius: 3px; background: rgba(127, 127, 127, .25); }

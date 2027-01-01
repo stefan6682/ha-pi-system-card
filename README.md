@@ -8,7 +8,7 @@ A Home Assistant card that monitors the Raspberry Pi it runs on: processor, temp
 </p>
 
 - **Status badge:** shows the most severe problem, for example low voltage, a high temperature or a failed backup. Tap it to open the cause.
-- **Graphs:** 24 hours for the processor and temperature, 7 days for the database. Point at a graph to see the value at that time.
+- **Graphs:** 24 hours for the processor and temperature, 7 days for the database. Point at a graph to see the value at that time. Next to the current values are the highest temperature in 24 hours and the change of the database size in 7 days.
 - **Buttons:** run a backup, restart Home Assistant or reboot the Pi. Each one asks first, and all are locked while a backup is running. Only administrators see them.
 
 In compact mode, the card only shows the main values until you tap **Details**:
@@ -51,11 +51,15 @@ Most sensors already exist in Home Assistant but are disabled. Tiles without a s
 | Power supply | [Raspberry Pi Power Supply Checker](https://www.home-assistant.io/integrations/rpi_power/) |
 | Drive health: wear | *Disk lifetime* of the **Home Assistant Host** device (Supervisor). Only NVMe and eMMC drives report it |
 | Drive health: temperature (NVMe) and data written | [`examples/drive-sensors.yaml`](examples/drive-sensors.yaml), to be added to `configuration.yaml` |
-| Database | Any sensor for the database size whose ID ends in `db_size` or `database_size`, or one chosen in the editor |
+| Database | Any sensor for the database size whose ID ends in `db_size` or `database_size`, or one chosen in the editor. Excluded from the recorder? See [Database chart](#database-chart) |
 | Backup | Built in, as soon as automatic backups are set up |
 | Updates | Built in. The firmware needs an entity like `update.raspberry_pi_5_firmware` |
 
-The graphs use the statistics of a sensor. Sensors without a `state_class` use their history instead.
+The graphs use the statistics of a sensor. Sensors without a `state_class` use their history instead. Without graphs (`show_graphs: false`), the highest temperature and the change of the database are hidden too.
+
+### Database chart
+
+A sensor that is excluded from the recorder has no chart. The recorder cannot record a sensor less often, but a copy that changes only once an hour can be recorded at almost no cost: [`examples/database-hourly.yaml`](examples/database-hourly.yaml). The card finds this copy by itself. The change in 7 days appears once there is data for at least 6 days.
 
 ## Options
 

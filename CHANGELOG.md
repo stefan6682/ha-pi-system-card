@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## 1.2.0 - 2027-01-01
+
+### Added
+- Highest temperature of the last 24 hours next to the current one, yellow or red when it was over a limit.
+- Change of the database size in 7 days.
+- Example for an hourly database sensor (`examples/database-hourly.yaml`), for a database size that is excluded from the recorder. The card prefers this sensor.
+
 ## 1.1.0 - 2027-01-01
 
 ### Added

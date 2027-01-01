@@ -1,0 +1,24 @@
+# Database chart without growing the database.
+# For a database size sensor that is excluded from the recorder: this copy changes only
+# once an hour, so it can be recorded. The card finds it by itself, unless another
+# sensor is set as "database_entity".
+#
+# 1. Add this to /config/configuration.yaml. If you already have a "template:" section,
+#    add only the part from "- triggers:" on to it.
+# 2. Replace sensor.home_assistant_v2_db_size if your sensor has another name, and use its
+#    unit (Developer tools > States), for example MB instead of MiB.
+# 3. Keep the original sensor excluded from the recorder. If your recorder uses an
+#    "include" list, add sensor.database_size_hourly to it.
+# 4. Restart Home Assistant. The first value comes at the next full hour.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: 0
+    sensor:
+      - name: Database size hourly
+        unique_id: database_size_hourly
+        state: "{{ states('sensor.home_assistant_v2_db_size') }}"
+        availability: "{{ has_value('sensor.home_assistant_v2_db_size') }}"
+        unit_of_measurement: MiB
+        device_class: data_size
+        state_class: measurement

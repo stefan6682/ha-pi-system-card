@@ -93,7 +93,7 @@ export function simulate({ lang = "en", dark = true, scenario = "ok", admin = tr
       const series = (n, step, f) => Array.from({ length: n }, (_, i) => [start + i * step, f(i, n)]);
       if (type.startsWith("recorder")) {
         if (id.includes("processor_use")) return { [id]: series(288, 3e5, (i, n) => Math.max(3, wave(i, n, bad ? 48 : 17, bad ? 34 : 12))).map(([s, mean]) => ({ start: s, mean })) };
-        if (id.includes("processor_temp")) return { [id]: series(288, 3e5, (i, n) => wave(i, n, bad ? 66 : 50, bad ? 15 : 7)).map(([s, mean]) => ({ start: s, mean })) };
+        if (id.includes("processor_temp")) return { [id]: series(288, 3e5, (i, n) => wave(i, n, bad ? 66 : 50, bad ? 15 : 7)).map(([s, mean]) => ({ start: s, mean, max: mean + 1.5 })) };
         return {}; // the database sensor has no state_class: history is used
       }
       return { [id]: series(56, 3 * 3600e3, (i) => 640 + i * 1.9 - (i % 8 === 7 ? 9 : 0)).map(([t, v]) => ({ s: v.toFixed(1), lu: t / 1000 })) };
