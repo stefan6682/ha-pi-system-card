@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Pi System Card – demo (simulated data)</title>
+<style>
+  body { margin: 0; font-family: Roboto, "Segoe UI", sans-serif; display: flex; flex-wrap: wrap; min-height: 100vh; }
+  section { flex: 1 1 340px; padding: 20px; box-sizing: border-box; min-width: 0; background: var(--bg); color: var(--primary-text-color); }
+  section > * { max-width: 480px; margin: 0 auto; }
+  section > p { font-size: 12px; color: var(--secondary-text-color); margin: 0 auto 8px; }
+  .dark { --bg: #111; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: rgba(225,225,225,.12); --card-background-color: #1c1c1c; color-scheme: dark; }
+  .light { --bg: #fafafa; --primary-text-color: #212121; --secondary-text-color: #666; --divider-color: rgba(0,0,0,.12); --card-background-color: #fff; }
+  ha-form details { border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; background: var(--card-background-color); }
+  ha-form summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+  ha-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0; font-size: 13px; }
+  ha-form .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  ha-form input:not([type=checkbox]), ha-form select { width: 60%; box-sizing: border-box; padding: 6px; }
+  ha-form .grid input[type=number] { width: 70px; }
+  #yaml { font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<section class="dark"><p>Dark, English, simulated data</p><pi-system-card id="ok"></pi-system-card></section>
+<section class="light"><p>Light, German, with problems</p><pi-system-card id="problem"></pi-system-card></section>
+<section class="dark"><p>While a backup is running</p><pi-system-card id="backup"></pi-system-card></section>
+<section class="dark"><p>Editor (simplified form fields), changes the first card</p><div id="editor"></div><pre id="yaml"></pre></section>
+<section class="light"><p>Only a few sensors enabled</p><pi-system-card id="minimal"></pi-system-card></section>
+<section class="dark"><p>No sensors</p><pi-system-card id="empty"></pi-system-card></section>
+<script type="module">
+  import { simulate } from "./demo.js";
+  import "../pi-system-card.js";
+  const show = new URLSearchParams(location.search).get("only"); // ?only=ok shows a single section
+  for (const card of document.querySelectorAll("pi-system-card")) {
+    const light = !!card.closest(".light");
+    card.setConfig({});
+    card.hass = simulate({ lang: card.id === "problem" ? "de" : "en", dark: !light, scenario: card.id });
+  }
+  const editor = customElements.get("pi-system-card").getConfigElement();
+  const start = { type: "custom:pi-system-card" };
+  const yaml = (c) => (document.getElementById("yaml").textContent = Object.entries(c).map(([k, v]) => `${k}: ${v}`).join("\n"));
+  editor.setConfig(start);
+  editor.hass = document.getElementById("ok")._hass;
+  editor.addEventListener("config-changed", (e) => { yaml(e.detail.config); document.getElementById("ok").setConfig(e.detail.config); });
+  yaml(start);
+  document.getElementById("editor").append(editor);
+  if (show) for (const s of document.querySelectorAll("section")) {
+    s.hidden = !s.querySelector(`#${CSS.escape(show)}`);
+    if (s.hidden) s.style.display = "none";
+    s.querySelector("p").hidden = true;
+  }
+</script>
+</body>
+</html>

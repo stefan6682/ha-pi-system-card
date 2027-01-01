@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pictures for the README (simulated data)</title>
+<!-- ?card=dark | light | backup | editor -->
+<style>
+  body { margin: 0; padding: 16px; width: 448px; font-family: Roboto, "Segoe UI", sans-serif; background: var(--bg); color: var(--primary-text-color); }
+  .dark { --bg: #111; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: rgba(225,225,225,.12); --card-background-color: #1c1c1c; color-scheme: dark; }
+  .light { --bg: #fafafa; --primary-text-color: #212121; --secondary-text-color: #666; --divider-color: rgba(0,0,0,.12); --card-background-color: #fff; }
+  ha-form details { border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; background: var(--card-background-color); }
+  ha-form summary { font-size: 14px; font-weight: 500; }
+  ha-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0; font-size: 13px; }
+  ha-form .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  ha-form input:not([type=checkbox]), ha-form select { width: 60%; box-sizing: border-box; padding: 6px; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { simulate } from "./demo.js";
+  import "../pi-system-card.js";
+  const kind = new URLSearchParams(location.search).get("card") ?? "dark";
+  document.body.className = kind === "light" ? "light" : "dark";
+  const scenario = { light: "problem", backup: "backup" }[kind] ?? "ok";
+  const Card = customElements.get("pi-system-card");
+  const node = kind === "editor" ? Card.getConfigElement() : document.createElement("pi-system-card");
+  node.setConfig({ type: "custom:pi-system-card" });
+  node.hass = simulate({ dark: kind !== "light", scenario });
+  document.body.append(node);
+</script>
+</body>
+</html>

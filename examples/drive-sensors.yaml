@@ -1,0 +1,27 @@
+# Extra drive sensors for the Raspberry Pi 5 card.
+# Add this to /config/configuration.yaml, then restart Home Assistant.
+# If you already have a "command_line:" section, add only the "- sensor:" entries to it.
+command_line:
+  # Total data ever written to the data partition. For NVMe, USB SSD and SD card.
+  - sensor:
+      name: Drive data written
+      unique_id: drive_data_written
+      command: "cat /sys/fs/ext4/*/lifetime_write_kbytes | sort -n | tail -n 1"
+      value_template: "{{ (value | float / 1048576) | round(1) }}"
+      availability: "{{ value | is_number }}"
+      unit_of_measurement: GiB
+      device_class: data_size
+      state_class: total_increasing
+      scan_interval: 1800
+
+  # Drive temperature. NVMe only: delete this entry if you use an SD card or USB SSD.
+  - sensor:
+      name: Drive temperature
+      unique_id: drive_temperature
+      command: 'for h in /sys/class/hwmon/hwmon*; do if [ "$(cat $h/name)" = "nvme" ]; then cat $h/temp1_input; break; fi; done'
+      value_template: "{{ (value | float / 1000) | round(1) }}"
+      availability: "{{ value | is_number }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 120
