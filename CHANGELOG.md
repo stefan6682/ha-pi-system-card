@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## 1.1.0 - 2027-01-01
+
+### Added
+- Compact mode (`compact: true`): only the processor, temperature, memory and disk, the rest opens with a tap on "Details".
+- Tap the status badge to open its cause, e.g. the temperature sensor or the backup page.
+- Drawings for the Raspberry Pi 4, 3 and Zero 2 W (`model`). By default, the model is taken from the firmware entity.
+- The editor shows the name and version of the card.
+
+### Changed
+- Without a `title`, the card shows the name of the model.
+
 ## 1.0.0 - 2027-01-01
 
 First published version.

@@ -7,9 +7,13 @@ A Home Assistant card that monitors the Raspberry Pi it runs on: processor, temp
   <img src="images/card-light.png" alt="Pi System Card in a light theme with low voltage, a high temperature and a failed backup (demo data)" width="400">
 </p>
 
-- **Status badge:** shows the most severe problem, for example low voltage, a high temperature or a failed backup.
+- **Status badge:** shows the most severe problem, for example low voltage, a high temperature or a failed backup. Tap it to open the cause.
 - **Graphs:** 24 hours for the processor and temperature, 7 days for the database. Point at a graph to see the value at that time.
 - **Buttons:** run a backup, restart Home Assistant or reboot the Pi. Each one asks first, and all are locked while a backup is running. Only administrators see them.
+
+In compact mode, the card only shows the main values until you tap **Details**:
+
+<img src="images/compact.png" alt="Pi System Card in compact mode (demo data)" width="400">
 
 There is also a [version for button-card](#button-card-version).
 
@@ -61,10 +65,16 @@ All options can be set in the visual editor. For every entity field it shows whi
 
 | Option | Default | Description |
 |---|---|---|
-| `title` | `Raspberry Pi 5` | Title of the card |
+| `title` | | Title of the card. Empty: name of the model |
+| `compact` | `false` | Show only the processor, temperature, memory and disk. The rest opens with a tap |
+| `model` | `auto` | Drawing of the Raspberry Pi: `pi5`, `pi4`, `pi3` or `zero2`. `auto` takes the model from the firmware entity, otherwise it is a Pi 5 |
 | `image` | | Own picture instead of the drawing, e.g. `/local/pi5.png` |
 | `language` | `auto` | `auto`, `en` or `de` |
 | `show_picture`, `show_graphs`, `show_fan`, `show_load`, `show_power`, `show_swap`, `show_network`, `show_database`, `show_drive`, `show_backup`, `show_backup_button`, `show_updates`, `show_restart_buttons` | `true` | Show or hide an item |
+
+### Models
+
+<img src="images/models.png" alt="The drawings of the Raspberry Pi 5, 4, 3 and Zero 2 W in the card (demo data)" width="800">
 
 ### Limits
 
@@ -93,6 +103,7 @@ Only needed when the card does not find a sensor or picks the wrong one:
 ```yaml
 type: custom:pi-system-card
 title: Home server
+compact: true
 temperature_warn: 65
 show_swap: false
 database_entity: sensor.my_database

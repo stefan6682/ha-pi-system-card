@@ -4,12 +4,14 @@
  * drive health, backups and updates. No build step, no dependencies.
  */
 
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.1.0";
 const CARD_TAG = "pi-system-card";
 const EDITOR_TAG = "pi-system-card-editor";
 
 const DEFAULTS = {
-  title: "Raspberry Pi 5",
+  title: "", // empty: name of the model
+  model: "auto", // auto | pi5 | pi4 | pi3 | zero2
+  compact: false, // only the main tiles, the rest opens with a tap
   language: "auto", // auto | en | de
   image: "", // own picture, e.g. /local/pi5.png
   // visible items
@@ -150,11 +152,11 @@ const TEXT = {
       reboot: ["Reboot the whole Raspberry Pi? Home Assistant and all add-ons will stop until it is back.", "Reboot"],
       cancel: "Cancel",
     },
-    auto: "Automatic",
+    more: "Details", less: "Less", auto: "Automatic", titleHelp: "Empty: name of the model",
     foundAs: (id) => `Empty: found automatically (${id})`, notFound: "Empty: nothing found automatically",
     sections: { general: "Title, picture & language", items: "Visible items", limits: "Limits (yellow / red)", system: "Entities: system", storage: "Entities: network, database & drive", service: "Entities: backup & updates" },
     labels: {
-      title: "Title", language: "Language", image: "Own picture (path or URL)",
+      title: "Title", model: "Raspberry Pi model", compact: "Compact (open the rest with a tap)", language: "Language", image: "Own picture (path or URL)",
       show_picture: "Picture", show_graphs: "Graphs", show_fan: "Fan", show_load: "Load", show_power: "Power supply", show_swap: "Swap", show_network: "Network",
       show_database: "Database", show_drive: "Drive health", show_backup: "Backup", show_backup_button: "Button: run backup", show_updates: "Updates", show_restart_buttons: "Buttons: restart & reboot",
       cpu_warn: "Processor, yellow", cpu_crit: "Processor, red", temperature_warn: "Temperature, yellow", temperature_crit: "Temperature, red", memory_warn: "Memory, yellow", memory_crit: "Memory, red",
@@ -191,11 +193,11 @@ const TEXT = {
       reboot: ["Den ganzen Raspberry Pi neu starten? Home Assistant und alle Add-ons sind bis dahin gestoppt.", "Neu starten"],
       cancel: "Abbrechen",
     },
-    auto: "Automatisch",
+    more: "Details", less: "Weniger", auto: "Automatisch", titleHelp: "Leer: Name des Modells",
     foundAs: (id) => `Leer: automatisch gefunden (${id})`, notFound: "Leer: nichts automatisch gefunden",
     sections: { general: "Titel, Bild & Sprache", items: "Sichtbare Elemente", limits: "Grenzwerte (gelb / rot)", system: "Entitäten: System", storage: "Entitäten: Netzwerk, Datenbank & Laufwerk", service: "Entitäten: Backup & Updates" },
     labels: {
-      title: "Titel", language: "Sprache", image: "Eigenes Bild (Pfad oder URL)",
+      title: "Titel", model: "Raspberry-Pi-Modell", compact: "Kompakt (Rest per Tipp öffnen)", language: "Sprache", image: "Eigenes Bild (Pfad oder URL)",
       show_picture: "Bild", show_graphs: "Diagramme", show_fan: "Lüfter", show_load: "Last", show_power: "Netzteil", show_swap: "Swap", show_network: "Netzwerk",
       show_database: "Datenbank", show_drive: "Laufwerk", show_backup: "Backup", show_backup_button: "Taste: Backup starten", show_updates: "Updates", show_restart_buttons: "Tasten: Neustart",
       cpu_warn: "Prozessor, gelb", cpu_crit: "Prozessor, rot", temperature_warn: "Temperatur, gelb", temperature_crit: "Temperatur, rot", memory_warn: "Arbeitsspeicher, gelb", memory_crit: "Arbeitsspeicher, rot",
@@ -277,20 +279,61 @@ function backupStatus(last, attempt, next, state, now = Date.now()) {
 
 /* -------------------------------------------------------------- picture */
 
-const PICTURE = `<svg viewBox="0 0 184 120" role="img" aria-label="Raspberry Pi 5">
-  <rect x="2" y="4" width="170" height="112" rx="7" fill="#1f7a45"/>
-  <g fill="none" stroke="#d9c26a" stroke-width="2"><circle cx="9" cy="11" r="3.2"/><circle cx="125" cy="11" r="3.2"/><circle cx="9" cy="109" r="3.2"/><circle cx="125" cy="109" r="3.2"/></g>
-  <rect x="16" y="6" width="102" height="11" fill="#17191b"/>
-  <g stroke="#e3c558" stroke-width="2.4" stroke-dasharray="2.4 2.6"><path d="M18 9.2H117"/><path d="M18 13.8H117"/></g>
-  <rect x="40" y="36" width="36" height="36" rx="2" fill="#c9ced2"/><rect x="44" y="40" width="28" height="28" rx="1.5" fill="#dfe3e6"/>
-  <rect x="84" y="34" width="22" height="28" rx="1" fill="#1b1d1f"/><rect x="108" y="68" width="22" height="22" rx="1" fill="#1b1d1f"/>
-  <rect x="18" y="28" width="15" height="17" rx="1" fill="#b9bfc4"/><rect x="4" y="50" width="6" height="26" fill="#e8e4d8"/><rect x="18" y="58" width="10" height="10" fill="#1b1d1f"/>
-  <rect x="88" y="88" width="5" height="27" fill="#e8e4d8"/><rect x="98" y="88" width="5" height="27" fill="#e8e4d8"/>
-  <rect x="16" y="102" width="18" height="16" rx="2" fill="#b9bfc4"/><rect x="44" y="104" width="14" height="14" rx="1" fill="#b9bfc4"/><rect x="68" y="104" width="14" height="14" rx="1" fill="#b9bfc4"/>
-  <rect x="140" y="8" width="40" height="29" rx="1.5" fill="#c3c8cc"/><rect x="175" y="12" width="5" height="21" fill="#26292c"/>
-  <rect x="140" y="43" width="40" height="29" rx="1.5" fill="#c3c8cc"/><rect x="175" y="47" width="5" height="21" fill="#2f7fd6"/>
-  <rect x="134" y="79" width="46" height="32" rx="1.5" fill="#aeb4b9"/><rect x="175" y="84" width="5" height="22" fill="#26292c"/>
-</svg>`;
+const box = (x, y, w, h, fill, rx = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;
+const METAL = "#b9bfc4";
+const CHIP = "#1b1d1f";
+const FLEX = "#e8e4d8"; // connectors for flat cables
+const BLACK = "#26292c";
+const BLUE = "#2f7fd6";
+
+const pins = (x, y) => `${box(x, y, 102, 11, "#17191b", 0)}<g stroke="#e3c558" stroke-width="2.4" stroke-dasharray="2.4 2.6"><path d="M${x + 2} ${y + 3.2}h99"/><path d="M${x + 2} ${y + 7.8}h99"/></g>`;
+const holes = (...at) => `<g fill="none" stroke="#d9c26a" stroke-width="2">${at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2"/>`).join("")}</g>`;
+const soc = (x, y, s) => box(x, y, s, s, "#c9ced2", 2) + box(x + 4, y + 4, s - 8, s - 8, "#dfe3e6", 1.5);
+const usb = (y, colour) => box(140, y, 40, 29, "#c3c8cc", 1.5) + box(175, y + 4, 5, 21, colour);
+const lan = (y) => box(134, y, 46, 32, "#aeb4b9", 1.5) + box(175, y + 5, 5, 22, BLACK);
+const board = (...parts) => `<svg viewBox="0 0 184 120">${box(2, 4, 170, 112, "#1f7a45", 7)}${holes([9, 11], [125, 11], [9, 109], [125, 109])}${pins(16, 6)}${parts.join("")}</svg>`;
+
+/** Simplified drawings, seen from above with the GPIO pins at the top. */
+const MODELS = {
+  pi5: {
+    name: "Raspberry Pi 5",
+    picture: board(
+      soc(40, 36, 36), box(84, 34, 22, 28, CHIP), box(108, 68, 22, 22, CHIP), box(18, 28, 15, 17, METAL), box(4, 50, 6, 26, FLEX, 0), box(18, 58, 10, 10, CHIP, 0),
+      box(88, 88, 5, 27, FLEX, 0), box(98, 88, 5, 27, FLEX, 0), box(16, 102, 18, 16, METAL, 2), box(44, 104, 14, 14, METAL), box(68, 104, 14, 14, METAL),
+      usb(8, BLACK), usb(43, BLUE), lan(79),
+    ),
+  },
+  pi4: {
+    name: "Raspberry Pi 4",
+    picture: board(
+      soc(44, 38, 32), box(84, 38, 22, 30, CHIP), box(112, 50, 14, 14, CHIP), box(17, 24, 22, 18, METAL, 2), box(4, 46, 6, 34, FLEX, 0), box(22, 82, 11, 11, CHIP, 0),
+      box(92, 78, 6, 37, FLEX, 0), box(15, 102, 18, 16, METAL, 2), box(47, 104, 14, 14, METAL), box(74, 104, 14, 14, METAL), box(103, 92, 14, 24, BLACK), box(106, 114, 8, 5, BLACK),
+      lan(8), usb(46, BLUE), usb(82, BLACK),
+    ),
+  },
+  pi3: {
+    name: "Raspberry Pi 3",
+    picture: board(
+      soc(42, 40, 30), box(106, 66, 18, 18, CHIP), box(17, 24, 22, 18, METAL, 2), box(4, 46, 6, 34, FLEX, 0), box(22, 84, 10, 10, CHIP, 0), box(84, 40, 10, 10, CHIP, 0),
+      box(89, 78, 6, 37, FLEX, 0), box(15, 106, 16, 12, METAL), box(50, 96, 30, 22, METAL), box(102, 92, 14, 24, BLACK), box(105, 114, 8, 5, BLACK),
+      usb(8, BLACK), usb(43, BLACK), lan(79),
+    ),
+  },
+  zero2: {
+    name: "Raspberry Pi Zero 2 W",
+    picture: `<svg viewBox="0 0 184 88">${box(4, 4, 176, 80, "#1f7a45", 9)}${holes([13, 13], [171, 13], [13, 75], [171, 75])}${pins(41, 7)}${[
+      box(4, 30, 30, 32, METAL), box(58, 28, 34, 34, CHIP, 2), box(104, 30, 26, 22, METAL, 2), box(172, 28, 7, 34, FLEX, 0),
+      box(28, 70, 26, 16, METAL), box(104, 74, 17, 12, METAL), box(138, 74, 17, 12, METAL),
+    ].join("")}</svg>`,
+  },
+};
+
+/** The configured model, or the one in the name of the firmware entity (update.raspberry_pi_5_firmware). */
+function modelOf(config, ids) {
+  if (MODELS[config.model]) return config.model;
+  const n = /raspberry_pi_(\d)/.exec(ids.firmware)?.[1];
+  return MODELS[`pi${n}`] ? `pi${n}` : "pi5";
+}
 
 /* ----------------------------------------------------------------- card */
 
@@ -303,6 +346,8 @@ const GRAPHS = {
   temperature: { hours: 24, points: 96, period: "5minute" },
   database: { hours: 168, points: 84, period: "hour" },
 };
+
+const MAIN = ["cpu", "temperature", "memory", "disk"]; // always visible in the compact mode
 
 const ACTIONS = {
   backup: ["backup", "create_automatic"],
@@ -425,7 +470,7 @@ class PiSystemCard extends HTMLElement {
     const has = (...keys) => keys.some((k) => ids[k]);
     this._lang = langOf(this._hass, c.language);
     const backupButton = c.show_backup_button && this._can("backup");
-    this._tiles = [
+    const all = [
       has("cpu") && "cpu",
       has("temperature") && "temperature",
       has("memory_percent") && "memory",
@@ -445,7 +490,11 @@ class PiSystemCard extends HTMLElement {
       c.show_restart_buttons && this._can("restart") && "restart",
       c.show_restart_buttons && this._can("reboot") && "reboot",
     ].filter(Boolean);
-    return [this._lang, backupButton, ...this._tiles].join(" ");
+    const main = all.filter((k) => MAIN.includes(k));
+    this._more = c.compact && main.length > 0 && all.length > main.length; // is there something to fold away?
+    this._tiles = this._more && !this._open ? main : all;
+    this._model = modelOf(c, ids);
+    return [this._lang, this._model, backupButton, this._more, !!this._open, ...this._tiles].join(" ");
   }
 
   _build() {
@@ -460,15 +509,21 @@ class PiSystemCard extends HTMLElement {
       img.src = c.image;
       img.alt = "";
       picture.append(img);
-    } else picture.innerHTML = PICTURE;
+    } else {
+      picture.innerHTML = MODELS[this._model].picture;
+      picture.firstElementChild.setAttribute("aria-hidden", "true");
+    }
     this._uptime = el("div", "sub");
     this._since = el("div", "sub");
     this._dot = el("span", "dot");
     this._status = el("span");
-    const text = el("button", "text", el("div", "title", c.title), this._uptime, this._since);
+    const text = el("button", "text", el("div", "title", c.title || MODELS[this._model].name), this._uptime, this._since);
     text.type = "button";
     text.addEventListener("click", () => this._moreInfo("boot"));
-    card.append(el("div", "head", c.show_picture ? picture : null, text, el("div", "badge", this._dot, this._status)));
+    this._badge = el("button", "badge", this._dot, this._status);
+    this._badge.type = "button";
+    this._badge.addEventListener("click", () => this._openCause());
+    card.append(el("div", "head", c.show_picture ? picture : null, text, this._badge));
 
     const monitors = this._tiles.filter((k) => k !== "restart" && k !== "reboot");
     if (!monitors.length) card.append(el("div", "empty", t.empty));
@@ -491,6 +546,17 @@ class PiSystemCard extends HTMLElement {
     }
     close();
     card.append(grid);
+    if (this._more) {
+      const toggle = el("button", "more", el("span", "", this._open ? t.less : t.more), icon(this._open ? "chevron-up" : "chevron-down"));
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", String(!!this._open));
+      toggle.addEventListener("click", () => {
+        this._open = !this._open;
+        this.hass = this._hass;
+        this.shadowRoot.querySelector(".more")?.focus({ preventScroll: true });
+      });
+      card.append(toggle);
+    }
 
     this._question = el("p");
     this._yes = el("button", "yes");
@@ -574,6 +640,12 @@ class PiSystemCard extends HTMLElement {
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
 
+  /** Opens what the status badge is about. */
+  _openCause() {
+    if (this._cause === "backup") this._navigate("/config/backup");
+    else if (this._cause) this._moreInfo(this._cause);
+  }
+
   /** No action may interrupt a running backup, and a second backup cannot start either. */
   _ask(action) {
     if (this._backupRunning) return;
@@ -645,7 +717,7 @@ class PiSystemCard extends HTMLElement {
     const st = this._state("temperature");
     const v = num(st);
     this._set(ui.value, v == null ? "–" : `${this._fmt(v)} ${unitOf(st, "°C")}`);
-    this._bar(ui, v == null ? 0 : (celsius(v, unitOf(st)) / 85) * 100, this._level("temperature")); // the bar ends at 85 °C, the limit of a Pi 5
+    this._bar(ui, v == null ? 0 : (celsius(v, unitOf(st)) / 85) * 100, this._level("temperature")); // the bar ends at 85 °C, the limit of a Pi
   }
 
   _show_memory(ui) {
@@ -781,13 +853,16 @@ class PiSystemCard extends HTMLElement {
 
     // the most severe problem; the first one wins a tie
     const backup = this._config.show_backup && this._ids.backup_last ? this._backup : { level: 0 };
-    const checks = ["power", "temperature", "cpu", "memory", "disk", "wear", "driveTemp"].map((k) => [this._level(k), t.status[k]]);
-    checks.push([backup.level, backup.failed ? ["", t.status.backupFailed] : t.status.backup]);
-    const [worst, names] = checks.reduce((a, b) => (b[0] > a[0] ? b : a));
+    const sources = { power: "power", temperature: "temperature", cpu: "cpu", memory: "memory_percent", disk: "disk_percent", wear: "drive_wear", driveTemp: "drive_temperature" };
+    const checks = Object.entries(sources).map(([k, entity]) => [this._level(k), t.status[k], entity]);
+    checks.push([backup.level, backup.failed ? ["", t.status.backupFailed] : t.status.backup, "backup"]);
+    const [worst, names, source] = checks.reduce((a, b) => (b[0] > a[0] ? b : a));
     const main = ["cpu", "temperature", "memory_percent", "disk_percent"].filter((k) => this._ids[k]);
     const noData = !worst && (!main.length || main.some((k) => num(this._state(k)) == null));
     this._status.textContent = noData ? t.noData : worst ? names[worst - 1] : t.healthy;
     this._dot.className = `dot ${noData ? "" : LEVELS[worst]}`;
+    this._cause = worst ? source : noData ? main.find((k) => num(this._state(k)) == null) : null;
+    this._badge.disabled = !this._cause;
   }
 
   _showButtons() {
@@ -920,6 +995,7 @@ const STYLES = `
   .title { font-size: 18px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
   .sub { font-size: 13px; line-height: 1.5; color: var(--secondary-text-color); }
   .badge { display: flex; flex: none; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: rgba(127, 127, 127, .15); font-size: 13px; font-weight: 500; }
+  .badge:disabled { cursor: default; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .dot:not(.good, .warn, .crit) { color: #888; }
 
@@ -957,6 +1033,9 @@ const STYLES = `
   .action.reboot { background: rgba(219, 68, 55, .2); }
   .action.locked { cursor: default; background: var(--tile); color: var(--secondary-text-color); }
 
+  .more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px; font-size: 13px; color: var(--secondary-text-color); }
+  .more:hover { background: var(--tile); }
+
   .empty { padding: 8px 0 16px; font-size: 14px; line-height: 1.5; color: var(--secondary-text-color); }
 
   dialog { box-sizing: border-box; width: min(340px, calc(100vw - 32px)); padding: 20px; border: none; border-radius: 16px; background: var(--ha-card-background, var(--card-background-color, #fff)); color: var(--primary-text-color); }
@@ -984,12 +1063,15 @@ const ENTITY_GROUPS = {
 function editorSchema(t) {
   const section = (title, iconName, schema, grid) => ({ type: "expandable", name: "", title, icon: `mdi:${iconName}`, flatten: true, schema: grid ? [{ type: "grid", name: "", flatten: true, column_min_width: "160px", schema }] : schema });
   const entity = (key) => ({ name: `${key}_entity`, selector: { entity: { filter: { domain: DOMAIN[key] ?? "sensor" } } } });
+  const select = (name, options) => ({ name, selector: { select: { mode: "dropdown", options: options.map(([value, label]) => ({ value, label })) } } });
   const number = (name, unit, max) => ({ name, selector: { number: { min: 1, max, step: 1, mode: "box", unit_of_measurement: unit } } });
   return [
     section(t.sections.general, "card-text-outline", [
       { name: "title", selector: { text: {} } },
+      { name: "compact", selector: { boolean: {} } },
+      select("model", [["auto", t.auto], ...Object.entries(MODELS).map(([k, m]) => [k, m.name])]),
       { name: "image", selector: { text: {} } },
-      { name: "language", selector: { select: { mode: "dropdown", options: [["auto", t.auto], ["en", "English"], ["de", "Deutsch"]].map(([value, label]) => ({ value, label })) } } },
+      select("language", [["auto", t.auto], ["en", "English"], ["de", "Deutsch"]]),
     ]),
     section(t.sections.items, "eye", Object.keys(DEFAULTS).filter((k) => k.startsWith("show_")).map((name) => ({ name, selector: { boolean: {} } })), true),
     section(t.sections.limits, "speedometer", [...LIMITS.map((name) => number(name, name.includes("temperature") ? "°C" : "%", name.includes("temperature") ? 120 : 100)), number("cores", "", 64)], true),
@@ -1033,7 +1115,9 @@ class PiSystemCardEditor extends HTMLElement {
     if (!this._form) {
       this._form = document.createElement("ha-form");
       this._form.addEventListener("value-changed", (ev) => this._changed(ev));
-      this.append(this._form);
+      const version = el("div", "", `${CARD_TAG} v${CARD_VERSION}`);
+      version.style.cssText = "margin-top: 12px; font-size: 11px; text-align: right; color: var(--secondary-text-color)";
+      this.append(this._form, version);
     }
     const data = { ...DEFAULTS, ...this._config };
     const lang = langOf(this._hass, data.language);
@@ -1046,6 +1130,7 @@ class PiSystemCardEditor extends HTMLElement {
       const t = TEXT[lang];
       this._form.computeLabel = (s) => t.labels[s.name] ?? s.title ?? s.name;
       this._form.computeHelper = (s) => {
+        if (s.name === "title") return t.titleHelp;
         if (!s.name?.endsWith("_entity") || this._config[s.name]) return undefined;
         const id = this._found[s.name.slice(0, -"_entity".length)];
         return id ? t.foundAs(id) : t.notFound;

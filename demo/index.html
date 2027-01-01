@@ -25,6 +25,7 @@
 <section class="light"><p>Light, German, with problems</p><pi-system-card id="problem"></pi-system-card></section>
 <section class="dark"><p>While a backup is running</p><pi-system-card id="backup"></pi-system-card></section>
 <section class="dark"><p>Editor (simplified form fields), changes the first card</p><div id="editor"></div><pre id="yaml"></pre></section>
+<section class="dark"><p>compact: true</p><pi-system-card id="compact"></pi-system-card></section>
 <section class="light"><p>Only a few sensors enabled</p><pi-system-card id="minimal"></pi-system-card></section>
 <section class="dark"><p>No sensors</p><pi-system-card id="empty"></pi-system-card></section>
 <script type="module">
@@ -33,7 +34,7 @@
   const show = new URLSearchParams(location.search).get("only"); // ?only=ok shows a single section
   for (const card of document.querySelectorAll("pi-system-card")) {
     const light = !!card.closest(".light");
-    card.setConfig({});
+    card.setConfig(card.id === "compact" ? { compact: true } : {});
     card.hass = simulate({ lang: card.id === "problem" ? "de" : "en", dark: !light, scenario: card.id });
   }
   const editor = customElements.get("pi-system-card").getConfigElement();

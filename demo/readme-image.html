@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pictures for the README (simulated data)</title>
-<!-- ?card=dark | light | backup | editor -->
+<!-- ?card=dark | light | compact | models | editor -->
 <style>
   body { margin: 0; padding: 16px; width: 448px; font-family: Roboto, "Segoe UI", sans-serif; background: var(--bg); color: var(--primary-text-color); }
   .dark { --bg: #111; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: rgba(225,225,225,.12); --card-background-color: #1c1c1c; color-scheme: dark; }
@@ -21,12 +21,18 @@
   import "../pi-system-card.js";
   const kind = new URLSearchParams(location.search).get("card") ?? "dark";
   document.body.className = kind === "light" ? "light" : "dark";
-  const scenario = { light: "problem", backup: "backup" }[kind] ?? "ok";
+  const scenario = { light: "problem" }[kind] ?? "ok";
   const Card = customElements.get("pi-system-card");
   const node = kind === "editor" ? Card.getConfigElement() : document.createElement("pi-system-card");
-  node.setConfig({ type: "custom:pi-system-card" });
-  node.hass = simulate({ dark: kind !== "light", scenario });
-  document.body.append(node);
+  const hide = Object.fromEntries(["fan", "load", "power", "swap", "network", "database", "drive", "backup", "updates", "restart_buttons", "graphs"].map((k) => [`show_${k}`, false]));
+  const configs = kind === "models" ? ["pi5", "pi4", "pi3", "zero2"].map((model) => ({ model, ...hide })) : [{ compact: kind === "compact" }];
+  if (kind === "models") document.body.style.cssText = "width: 928px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px";
+  for (const config of configs) {
+    const card = configs.length > 1 ? document.createElement("pi-system-card") : node;
+    card.setConfig({ type: "custom:pi-system-card", ...config });
+    card.hass = simulate({ dark: kind !== "light", scenario });
+    document.body.append(card);
+  }
 </script>
 </body>
 </html>
