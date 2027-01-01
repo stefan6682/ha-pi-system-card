@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Example sensor for the fan speed of a Raspberry Pi 5 (`examples/fan-sensor.yaml`).
+
 ## 1.2.0 - 2027-01-01
 
 ### Added

@@ -1,0 +1,18 @@
+# Fan speed of the Raspberry Pi 5 (Active Cooler or a fan on the fan connector).
+# Only needed when System Monitor has no fan speed sensor and you have none yet.
+# Add this to /config/configuration.yaml, then restart Home Assistant.
+# If you already have a "command_line:" section, add only the "- sensor:" entry to it.
+#
+# Both versions of the card find sensor.pi5_fan_speed by this name. They show only the
+# current speed, so you can exclude the sensor from the recorder to keep the database small.
+command_line:
+  - sensor:
+      name: Pi5 fan speed
+      unique_id: pi5_fan_speed
+      # "*" because the number of the hwmon folder can change after a restart
+      command: "cat /sys/devices/platform/cooling_fan/hwmon/*/fan1_input"
+      value_template: "{{ value | int }}"
+      availability: "{{ value | is_number }}"
+      unit_of_measurement: rpm
+      icon: mdi:fan
+      scan_interval: 60

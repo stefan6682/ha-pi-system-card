@@ -46,7 +46,8 @@ Most sensors already exist in Home Assistant but are disabled. Tiles without a s
 
 | Tile | Where the sensor comes from |
 |---|---|
-| Processor, temperature, memory, disk, load, swap, fan, uptime | [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/): enable the sensors under *Settings → Devices & services → Entities* (filter: disabled) |
+| Processor, temperature, memory, disk, load, swap, uptime | [System Monitor](https://www.home-assistant.io/integrations/systemmonitor/): enable the sensors under *Settings → Devices & services → Entities* (filter: disabled) |
+| Fan | System Monitor: *Fan speed*, if it exists. Otherwise [`examples/fan-sensor.yaml`](examples/fan-sensor.yaml) for the fan of a Pi 5 |
 | Network and IP address | System Monitor: *Network throughput in / out* and *IPv4 address* of `eth0`, `end0` or `wlan0` |
 | Power supply | [Raspberry Pi Power Supply Checker](https://www.home-assistant.io/integrations/rpi_power/) |
 | Drive health: wear | *Disk lifetime* of the **Home Assistant Host** device (Supervisor). Only NVMe and eMMC drives report it |
