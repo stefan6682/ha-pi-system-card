@@ -17,6 +17,10 @@ There is also a [version for button-card](#button-card-version).
 
 ### HACS
 
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=stefan6682&repository=ha-pi-system-card&category=plugin)
+
+Click the button, or add the repository by hand:
+
 1. In HACS, open *⋮ → Custom repositories*, add `https://github.com/stefan6682/ha-pi-system-card` with the type **Dashboard**.
 2. Download **Pi System Card** and reload the browser.
 
